@@ -1,16 +1,10 @@
-![Orchestrate data and solve problems](https://raw.githubusercontent.com/edshowsz/edshowsz/main/serpente-espectro-en-cf6431027d274d12.gif)
+![Rainbow snake with golden eyes and a forked tongue](https://raw.githubusercontent.com/edshowsz/edshowsz/main/serpente-espectro-5f52bd0983110eff.gif)
 
-<sub>Active days on the banner count days with GitHub contributions, including anonymized private contributions.</sub>
-
-[![All-time AI usage on VibeRank](https://raw.githubusercontent.com/edshowsz/edshowsz/main/viberank-en-72ac6db2d4442bf4.svg)](https://www.viberank.app/profile/edshowsz)
+[![GitHub contributions and all-time AI usage on VibeRank](https://raw.githubusercontent.com/edshowsz/edshowsz/main/stats-en-e69767e5cadb30fd.svg)](https://www.viberank.app/profile/edshowsz)
 
 <details>
 <summary>Português</summary>
 
-![Orquestro dados e resolvo problemas](https://raw.githubusercontent.com/edshowsz/edshowsz/main/serpente-espectro-pt-beea24e1297688af.gif)
-
-<sub>Os dias ativos da capa são dias com contribuições no GitHub, incluindo as privadas anonimizadas.</sub>
-
-[![Uso de IA no VibeRank durante todo o período registrado](https://raw.githubusercontent.com/edshowsz/edshowsz/main/viberank-pt-ecdea23e75c265a0.svg)](https://www.viberank.app/profile/edshowsz)
+[![Contribuições no GitHub e uso acumulado de IA no VibeRank](https://raw.githubusercontent.com/edshowsz/edshowsz/main/stats-pt-8907c7ff19b8ce0d.svg)](https://www.viberank.app/profile/edshowsz)
 
 </details>
