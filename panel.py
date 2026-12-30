@@ -167,17 +167,17 @@ def artwork(data, en):
          'Contribuições públicas e privadas anonimizadas', 22, MUTED, False, 'r')
 
     def row(y, labels, numbers, accent):
-        for x in (341, 643, 945):
+        dividers = (444, 836) if len(labels) == 3 else (341, 643, 945)
+        for x in dividers:
             line(x, y-19, x, y+76)
         for i, (label, value) in enumerate(zip(labels, numbers)):
-            x = [52, 376, 678, 980][i]
+            x = 52 if i == 0 else dividers[i-1] + 35
             text(x, y, label, 25, limit=250)
             text(x-2, y+72, value, 64, FG if i else accent, True, limit=250)
 
-    labels = ([f'Contributions · {end.year}', 'Contributions · 30d', 'Days with contributions', 'Current streak'] if en else
-              [f'Contribuições · {end.year}', 'Contribuições · 30d', 'Dias com contribuições', 'Sequência atual'])
-    active = sum(map(bool, values))
-    row(318, labels, [total, sum(values), f'{active} / 30', duration(streak)], GREEN)
+    labels = ([f'Contributions · {end.year}', 'Current streak', 'Contributions · 30d'] if en else
+              [f'Contribuições · {end.year}', 'Sequência atual', 'Contribuições · 30d'])
+    row(318, labels, [total, duration(streak), sum(values)], GREEN)
     line(52, 422, 1228, 422)
     text(52, 469, 'VibeRank', 31, LILAC, True)
     text(215, 469, 'AI usage' if en else 'Uso de IA', 26, FG)
