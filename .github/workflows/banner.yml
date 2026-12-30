@@ -1,0 +1,33 @@
+name: Atualizar capa
+on:
+  schedule:
+    - cron: '12,42 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/banner.yml', 'banner.py']
+permissions:
+  contents: write
+concurrency: profile-banner
+jobs:
+  update:
+    if: github.repository == 'edshowsz/edshowsz' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-liberation2 fonts-dejavu-core
+          python -m pip install pillow==12.2.0
+          python banner.py
+      - run: |
+          git add serpente-espectro-{pt,en}.gif
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Atualiza métricas públicas da capa'
+          git push origin HEAD:main
