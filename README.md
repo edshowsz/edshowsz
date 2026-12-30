@@ -1,4 +1,4 @@
-![Orchestrate data and solve problems](https://raw.githubusercontent.com/edshowsz/edshowsz/main/serpente-espectro-en-112e605150b05158.gif)
+![Orchestrate data and solve problems](https://raw.githubusercontent.com/edshowsz/edshowsz/main/serpente-espectro-en-cf6431027d274d12.gif)
 
 <sub>Active days on the banner count days with GitHub contributions, including anonymized private contributions.</sub>
 
@@ -7,7 +7,7 @@
 <details>
 <summary>Português</summary>
 
-![Orquestro dados e resolvo problemas](https://raw.githubusercontent.com/edshowsz/edshowsz/main/serpente-espectro-pt-74ab6ea0e2e26351.gif)
+![Orquestro dados e resolvo problemas](https://raw.githubusercontent.com/edshowsz/edshowsz/main/serpente-espectro-pt-beea24e1297688af.gif)
 
 <sub>Os dias ativos da capa são dias com contribuições no GitHub, incluindo as privadas anonimizadas.</sub>
 
