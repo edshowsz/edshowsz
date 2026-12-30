@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/banner.yml', 'banner.py']
+    paths: ['.github/workflows/banner.yml', 'banner.py', 'viberank.py']
 permissions:
   contents: write
 concurrency: profile-banner
@@ -30,4 +30,21 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Atualiza métricas públicas da capa'
+          git push origin HEAD:main
+  viberank:
+    needs: update
+    if: "!cancelled() && github.repository == 'edshowsz/edshowsz' && github.ref == 'refs/heads/main'"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 viberank.py
+      - run: |
+          git add viberank-{pt,en}.svg
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Atualiza uso de IA no VibeRank'
           git push origin HEAD:main

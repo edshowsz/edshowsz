@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="230" viewBox="0 0 1280 230" role="img">
+<title>Uso de IA · VibeRank · TODO O PERÍODO</title>
+<rect width="1280" height="230" fill="#0b0d1b"/>
+<g font-family="Arial, sans-serif" fill="#f4f2ff">
+<path d="M60 44h9l7-17 10 31 9-23 5 9h12" fill="none" stroke="#58f5bd" stroke-width="4" stroke-linejoin="round"/>
+<text x="132" y="52" font-size="30" font-weight="bold">Uso de IA</text>
+<text x="1220" y="50" text-anchor="end" font-family="monospace" font-size="21" fill="#58f5bd">VIBERANK · TODO O PERÍODO</text>
+<path d="M60 77H1220 M350 106V195 M628 106V195 M962 106V195" stroke="#343b50"/>
+<text x="60" y="124" font-size="21" font-family="monospace" fill="#c2c7da">TOKENS</text>
+<text x="60" y="190" font-size="54" font-weight="bold" fill="#58f5bd">16,85 bi</text>
+<text x="395" y="124" font-size="21" font-family="monospace" fill="#c2c7da">DIAS COM IA</text>
+<text x="395" y="190" font-size="54" font-weight="bold" fill="#f4f2ff">186</text>
+<text x="672" y="124" font-size="21" font-family="monospace" fill="#c2c7da">MAIOR SEQUÊNCIA</text>
+<text x="672" y="190" font-size="54" font-weight="bold" fill="#f4f2ff">38 dias</text>
+<text x="1006" y="124" font-size="21" font-family="monospace" fill="#c2c7da">RANKING GERAL</text>
+<text x="1006" y="190" font-size="54" font-weight="bold" fill="#f4f2ff">#498</text>
+</g></svg>
