@@ -1,7 +1,7 @@
 """Render only allowlisted public profile metrics, without credentials."""
 import re
 from html import unescape
-from pathlib import Path
+from assets import publish
 from urllib.request import Request, urlopen
 
 URL = 'https://www.viberank.app/profile/edshowsz'
@@ -61,7 +61,7 @@ def card(en, tokens, days, record, rank):
 def update(page):
     data = metrics(page)
     for lang in ('pt', 'en'):
-        Path(f'viberank-{lang}.svg').write_text(card(lang == 'en', *data), encoding='utf-8')
+        publish(f'viberank-{lang}', 'svg', card(lang == 'en', *data).encode())
 
 
 if __name__ == '__main__':

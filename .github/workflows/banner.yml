@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/banner.yml', 'banner.py', 'viberank.py']
+    paths: ['.github/workflows/banner.yml', 'banner.py', 'viberank.py', 'assets.py']
 permissions:
   contents: write
 concurrency: profile-banner
@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: |
@@ -25,7 +25,7 @@ jobs:
           python -m pip install pillow==12.2.0
           python banner.py
       - run: |
-          git add serpente-espectro-{pt,en}.gif
+          git add -A -- README.md 'serpente-espectro-*.gif'
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -37,12 +37,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: main
       - run: python3 viberank.py
       - run: |
-          git add viberank-{pt,en}.svg
+          git add -A -- README.md 'viberank-*.svg'
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

@@ -2,7 +2,7 @@
 import io
 import re
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from assets import current, publish
 from urllib.request import Request, urlopen
 
 from PIL import Image, ImageDraw, ImageFont, GifImagePlugin
@@ -90,5 +90,5 @@ if __name__ == '__main__':
         stats = calendar(response.read().decode(), today)
     print(today, stats[0], sum(map(bool, stats[1])), stats[2], sum(stats[1]))
     for lang in ('pt', 'en'):
-        path = Path(f'serpente-espectro-{lang}.gif')
-        path.write_bytes(render(path, today, *stats))
+        stem = f'serpente-espectro-{lang}'
+        publish(stem, 'gif', render(current(stem, 'gif'), today, *stats))
