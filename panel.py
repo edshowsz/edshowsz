@@ -1,5 +1,7 @@
 """Public GitHub calendar and VibeRank usage. Each source has its own fallback."""
 import json
+import math
+from collections import Counter
 import re
 from datetime import datetime, timedelta, timezone
 from html import unescape
@@ -62,22 +64,65 @@ def fetch(url):
         return response.read(4000000).decode()
 
 
+def lifetime(page, expected_days):
+    """VibeRank 'Usage over time' / All, normalized by the entire period."""
+    source = page.replace(r'\"', '"')
+    marker = '"daily":['
+    if source.count(marker) != 1 or 'by cost' not in source or 'API-equivalent' not in source:
+        raise ValueError('Unrecognized chart')
+    rows, _ = json.JSONDecoder().raw_decode(source[source.index(marker)+len(marker)-1:])
+    rows.sort(key=lambda r: r['date'])
+    dates = [datetime.fromisoformat(r['date']).date() for r in rows]
+    if len(set(dates)) != len(rows) or len(rows) != expected_days:
+        raise ValueError('Incomplete history')
+    totals = Counter()
+    for row in rows:
+        amounts = row['byModel']
+        if not all(type(n) in (int, float) and math.isfinite(n) and n >= 0
+                   for n in [row['total'], *amounts.values()]):
+            raise ValueError('Invalid model breakdown')
+        if not math.isclose(row['total'], sum(amounts.values()), rel_tol=.001, abs_tol=.01):
+            raise ValueError('Inconsistent chart')
+        totals.update(amounts)
+    names = sorted((k for k in totals if totals[k] > 0), key=lambda k: (-totals[k], k))[:5]
+    if not names or not all(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.:/ -]{0,39}', k) for k in names):
+        raise ValueError('Unexpected model name')
+    total = sum(r['total'] for r in rows)
+    # Store only normalized percentages. No absolute financial amounts.
+    shares = [100*totals[k]/total for k in names]
+    shares.append(max(0, 100-sum(shares)))
+    bars = []
+    for row in rows:
+        amounts = [row['byModel'].get(k, 0) for k in names]
+        amounts.append(max(0, row['total']-sum(amounts)))
+        bars.append([round(100*n/total, 6) for n in amounts])
+    if abs(sum(map(sum, bars))-100) > .02:
+        raise ValueError('Inconsistent shares')
+    return dict(names=names, shares=[round(n, 2) for n in shares], bars=bars,
+                first=dates[0].isoformat(), last=dates[-1].isoformat())
+
+
 def refresh(previous, today, get=fetch):
     data = previous.copy()
     failed = []
-    for source, read in [
-        ('github', lambda: [today.isoformat(), *calendar(get('https://github.com/users/edshowsz/contributions'), today)]),
-        ('viberank', lambda: list(metrics(get(URL)))),
-    ]:
-        try:
-            data[source] = read()
-        except Exception:
-            failed.append(source)
-            print(f'::warning::Keeping last valid {source} data')
+    try:
+        html = get('https://github.com/users/edshowsz/contributions')
+        data['github'] = [today.isoformat(), *calendar(html, today)]
+    except Exception:
+        failed.append('github')
+        print('::warning::Keeping last valid GitHub data')
+    try:
+        page = get(URL)
+        stats = list(metrics(page))
+        models = lifetime(page, stats[1])
+        data.update(viberank=stats, models=models)
+    except Exception:
+        failed.append('viberank')
+        print('::warning::Keeping last valid VibeRank data')
     return data, failed
 
 
-WIDTH, HEIGHT = 1280, 884
+WIDTH, HEIGHT = 1280, 1096
 SNAKE = (0, 104, WIDTH, 270)
 BG, FG, MUTED = '#0b0d1b', '#f4f2ff', '#c2c7da'
 GREEN, LILAC, LINE = '#58f5bd', '#baabff', '#383e5a'
@@ -87,7 +132,6 @@ def artwork(data, en):
     date, total, values, streak = data['github']
     tokens, days, record, rank = data['viberank']
     end = datetime.fromisoformat(date).date()
-    start = end - timedelta(days=29)
     months = ('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec' if en else
               'jan fev mar abr mai jun jul ago set out nov dez').split()
 
@@ -135,35 +179,52 @@ def artwork(data, en):
     active = sum(map(bool, values))
     row(318, labels, [total, sum(values), f'{active} / 30', duration(streak)], GREEN)
     line(52, 422, 1228, 422)
-    text(52, 464, 'Last 30 days' if en else 'Últimos 30 dias', 28, FG, True)
-    first = stamp(start) if start.year == end.year else f'{stamp(start)} {start.year}'
-    text(52, 495, f'{first} – {stamp(end)} {end.year} · UTC', 22)
-    summary = (f'{sum(values)} contributions in {active} of 30 days' if en else
-               f'{sum(values)} contribuições em {active} de 30 dias')
-    text(1228, 469, summary, 26, GREEN, True, 'r')
-    # Exactly 30 calendar positions. A zero has no bar. All heights share a linear scale.
-    baseline = 621
-    peak = max(1, max(values))
-    line(52, baseline, 1228, baseline, '#626b89')
-    for i, n in enumerate(values):
-        x = 69 + i * (1142 / 29)
-        line(x, baseline+3, x, baseline+10)
-        text(x, 657, f'{(start + timedelta(days=i)).day:02}', 22, FG if n else MUTED, bool(n), 'm')
-        if not n:
-            continue
-        height = max(1, round(96*scale*n/peak))
-        draw.rectangle((round((x-13)*scale), baseline*scale-height,
-                        round((x+13)*scale)-1, baseline*scale-1), fill=GREEN)
-        text(x, baseline-height/scale-9, n, 25, FG, True, 'm', limit=38)
-    line(52, 684, 1228, 684)
-    text(52, 728, 'VibeRank', 31, LILAC, True)
-    text(215, 728, 'AI usage' if en else 'Uso de IA', 26, FG)
-    text(1228, 728, 'All time' if en else 'Todo o período', 24, MUTED, False, 'r')
+    text(52, 469, 'VibeRank', 31, LILAC, True)
+    text(215, 469, 'AI usage' if en else 'Uso de IA', 26, FG)
+    text(1228, 469, 'All time' if en else 'Todo o período', 24, MUTED, False, 'r')
     labels = (['Tokens', 'Days using AI', 'Longest streak', 'Global rank'] if en else
               ['Tokens', 'Dias com IA', 'Maior sequência', 'Ranking geral'])
     count = f'{tokens / 1e9:.2f}'
     count = count + 'B' if en else count.replace('.', ',') + ' bi'
-    row(769, labels, [count, days, duration(record), f'#{rank}'], LILAC)
+    row(524, labels, [count, days, duration(record), f'#{rank}'], LILAC)
+    line(52, 618, 1228, 618)
+    text(52, 665, 'Models · Lifetime' if en else 'Modelos · Todo o período', 31, FG, True)
+    text(1228, 664, 'Source · VibeRank' if en else 'Fonte · VibeRank', 25, LILAC, True, 'r')
+    text(52, 706, 'Share of total API-equivalent cost' if en else
+         'Participação no custo total equivalente de API', 25)
+    models = data['models']
+    bars = models['bars']
+    text(1228, 706, str(len(bars)) + (' recorded days' if en else ' dias registrados'), 23, MUTED, False, 'r')
+    colors = [GREEN, '#47a6ff', '#c078ff', '#ff6879', '#ffca53', '#9299b6']
+    ceiling = max(1, math.ceil(max(map(sum, bars))))
+    left, right, base = 121, 1228, 914
+    for level in [0, ceiling/2, ceiling]:
+        y = base - round(174*level/ceiling)
+        line(left, y, right, y)
+        label = f'{level:g}%' if en else f'{level:g}%'.replace('.', ',')
+        text(103, y+7, label, 21, MUTED, False, 'r')
+    step = (right-left)/len(bars)
+    for index, parts in enumerate(bars):
+        x = left + index*step
+        cumulative = 0
+        for i, value in enumerate(parts):
+            bottom = round(scale*(base-174*cumulative/ceiling))
+            cumulative += value
+            top = round(scale*(base-174*cumulative/ceiling))
+            if top < bottom:
+                draw.rectangle((round(scale*x), top, round(scale*(x+step*.86))-1, bottom-1),
+                               fill=colors[i] if i < len(parts)-1 else colors[-1])
+    for key, pos, align in [('first', left, 'l'), ('last', right, 'r')]:
+        d = datetime.fromisoformat(models[key])
+        text(pos, 948, f'{stamp(d)} {d.year}', 22, MUTED, False, align)
+    names = models['names'] + ['Other' if en else 'Outros']
+    for i, (name, share) in enumerate(zip(names, models['shares'])):
+        x, y = 52 + (i % 3)*403, 1003 + (i//3)*53
+        color = colors[i] if i < len(names)-1 else colors[-1]
+        draw.rounded_rectangle((x*scale, (y-19)*scale, (x+19)*scale, y*scale), 5, fill=color)
+        text(x+32, y, name, 25, FG, limit=218)
+        pct = f'{share:.2f}%' if share else '<0.01%'
+        text(x+366, y, pct if en else pct.replace('.', ','), 25, color, True, 'r')
     return canvas.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
 
 
