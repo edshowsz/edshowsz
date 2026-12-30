@@ -4,7 +4,9 @@ import re
 from datetime import datetime, timedelta, timezone
 from html import unescape
 from urllib.request import Request, urlopen
-from xml.etree import ElementTree
+from pathlib import Path
+from io import BytesIO
+from PIL import Image, ImageDraw, ImageFont, GifImagePlugin
 
 from assets import current, publish
 
@@ -54,58 +56,6 @@ def calendar(html, today):
     return total, values, streak
 
 
-def render(data, en):
-    date, total, values, streak = data['github']
-    tokens, days, record, rank = data['viberank']
-    year, month, day = date.split('-')
-    months = ('JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC' if en else
-              'JAN FEV MAR ABR MAI JUN JUL AGO SET OUT NOV DEZ').split()
-    stamp = f'{day} {months[int(month)-1]} {year}'
-    parts = [f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="570" viewBox="0 0 1280 570" role="img">
-<title>@edshowsz · GitHub + VibeRank · {stamp}</title>
-<metadata>{json.dumps(data, separators=(',', ':'))}</metadata>
-<rect width="1280" height="570" fill="#0b0d1b"/>
-<g font-family="Arial, sans-serif">
-<path stroke="#343951" d="M52 89H1228 M52 344H1228 M341 117V212 M643 117V212 M945 117V212 M341 430V530 M643 430V530 M945 430V530"/>
-<path fill="#58f5bd" d="M52 59l13-25h10L62 59zm17 0 13-25h10L79 59zm17 0 13-25h10L96 59z"/>''']
-    mint, lavender, white, muted = '#58f5bd', '#baabff', '#f4f2ff', '#c2c7da'
-
-    def text(x, y, value, size=23, color=muted, bold=False, end=False):
-        anchor = 'end' if end else 'start'
-        weight = 700 if bold else 400
-        parts.append(f'<text x="{x}" y="{y}" fill="{color}" font-size="{size}" font-weight="{weight}" text-anchor="{anchor}">{value}</text>')
-
-    def row(y, labels, numbers, accent):
-        for i, (label, value) in enumerate(zip(labels, numbers)):
-            x = [52, 376, 678, 980][i]
-            text(x, y, label)
-            text(x-2, y+72, value, min(62, 424//len(str(value))), white if i else accent, True)
-
-    text(128, 58, '@edshowsz', 33, white, True)
-    text(1228, 55, stamp, 22, muted, end=True)
-    labels = ([f'Contributions · {year}', 'Active days · 30d', 'Current streak', 'Contributions · 30d'] if en else
-              [f'Contribuições · {year}', 'Dias ativos · 30d', 'Sequência atual', 'Contribuições · 30d'])
-    unit = ('day' if en else 'dia') + ('' if streak == 1 else 's')
-    row(137, labels, [total, sum(map(bool, values)), f'{streak} {unit}', sum(values)], mint)
-    for i, n in enumerate(values):
-        height = max(6, round(55*n/max(1, max(values))))
-        color = '#383e5a' if not n else mint if n == max(values) else '#30b8ac'
-        parts.append(f'<rect x="{52+i*39.5:g}" y="{282-height}" width="30" height="{height}" rx="3" fill="{color}"/>')
-    text(375, 55, 'GitHub', 24, mint, True)
-    text(470, 55, 'Public and anonymized private contributions' if en else 'Contribuições públicas e privadas anonimizadas', 22)
-    text(52, 318, 'Daily contributions · last 30 days' if en else 'Contribuições diárias · últimos 30 dias', 21)
-    text(1228, 318, 'Today' if en else 'Hoje', 21, end=True)
-    text(52, 395, 'VibeRank', 26, lavender, True)
-    text(185, 395, 'AI usage' if en else 'Uso de IA', 24)
-    text(1228, 395, 'All time' if en else 'Todo o período', 22, end=True)
-    count = f'{tokens / 1e9:.2f}'
-    count = count + 'B' if en else count.replace('.', ',') + ' bi'
-    labels = (['Tokens', 'Days using AI', 'Longest streak', 'Global rank'] if en else
-              ['Tokens', 'Dias com IA', 'Maior sequência', 'Ranking geral'])
-    row(453, labels, [count, days, f'{record} ' + ('days' if en else 'dias'), f'#{rank}'], lavender)
-    return '\n'.join(parts + ['</g></svg>', '']).encode()
-
-
 def fetch(url):
     req = Request(url, headers={'Accept-Language': 'en-US', 'User-Agent': 'edshowsz-profile'})
     with urlopen(req, timeout=25) as response:
@@ -127,11 +77,121 @@ def refresh(previous, today, get=fetch):
     return data, failed
 
 
+WIDTH, HEIGHT = 1280, 884
+SNAKE = (0, 104, WIDTH, 270)
+BG, FG, MUTED = '#0b0d1b', '#f4f2ff', '#c2c7da'
+GREEN, LILAC, LINE = '#58f5bd', '#baabff', '#383e5a'
+
+
+def artwork(data, en):
+    date, total, values, streak = data['github']
+    tokens, days, record, rank = data['viberank']
+    end = datetime.fromisoformat(date).date()
+    start = end - timedelta(days=29)
+    months = ('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec' if en else
+              'jan fev mar abr mai jun jul ago set out nov dez').split()
+
+    def stamp(d):
+        month = months[d.month-1]
+        return f'{month} {d.day}' if en else f'{d.day} {month}'
+
+    def duration(n):
+        return f'{n} ' + ('day' if en else 'dia') + ('' if n == 1 else 's')
+
+    scale = 2
+    canvas = Image.new('RGB', (WIDTH*scale, HEIGHT*scale), BG)
+    draw = ImageDraw.Draw(canvas)
+
+    def text(x, y, value, size=25, color=MUTED, bold=False, align='l', limit=1200):
+        name = 'LiberationSans-Bold.ttf' if bold else 'LiberationSans-Regular.ttf'
+        while True:
+            font = ImageFont.truetype(name, size*scale)
+            if font.getlength(str(value)) <= limit*scale:
+                break
+            size -= 1
+        draw.text((x*scale, y*scale), str(value), font=font, fill=color, anchor=align+'s')
+
+    def line(x, y, right, bottom, color=LINE):
+        draw.line((x*scale, y*scale, right*scale, bottom*scale), fill=color, width=3)
+
+    for x in (52, 69, 86):
+        draw.polygon([(2*(x+a), 2*b) for a, b in [(0,72),(14,43),(25,43),(11,72)]], GREEN)
+    text(130, 76, 'edshow', 58, FG, True)
+    text(363, 73, '@edshowsz', 30)
+    text(1228, 58, 'GitHub', 34, GREEN, True, 'r')
+    text(1228, 90, 'Public + anonymized private contributions' if en else
+         'Contribuições públicas e privadas anonimizadas', 22, MUTED, False, 'r')
+
+    def row(y, labels, numbers, accent):
+        for x in (341, 643, 945):
+            line(x, y-19, x, y+76)
+        for i, (label, value) in enumerate(zip(labels, numbers)):
+            x = [52, 376, 678, 980][i]
+            text(x, y, label, 25, limit=250)
+            text(x-2, y+72, value, 64, FG if i else accent, True, limit=250)
+
+    labels = ([f'Contributions · {end.year}', 'Contributions · 30d', 'Days with contributions', 'Current streak'] if en else
+              [f'Contribuições · {end.year}', 'Contribuições · 30d', 'Dias com contribuições', 'Sequência atual'])
+    active = sum(map(bool, values))
+    row(318, labels, [total, sum(values), f'{active} / 30', duration(streak)], GREEN)
+    line(52, 422, 1228, 422)
+    text(52, 464, 'Last 30 days' if en else 'Últimos 30 dias', 28, FG, True)
+    first = stamp(start) if start.year == end.year else f'{stamp(start)} {start.year}'
+    text(52, 495, f'{first} – {stamp(end)} {end.year} · UTC', 22)
+    summary = (f'{sum(values)} contributions in {active} of 30 days' if en else
+               f'{sum(values)} contribuições em {active} de 30 dias')
+    text(1228, 469, summary, 26, GREEN, True, 'r')
+    # Exactly 30 calendar positions. A zero has no bar. All heights share a linear scale.
+    baseline = 621
+    peak = max(1, max(values))
+    line(52, baseline, 1228, baseline, '#626b89')
+    for i, n in enumerate(values):
+        x = 69 + i * (1142 / 29)
+        line(x, baseline+3, x, baseline+10)
+        text(x, 657, f'{(start + timedelta(days=i)).day:02}', 22, FG if n else MUTED, bool(n), 'm')
+        if not n:
+            continue
+        height = max(1, round(96*scale*n/peak))
+        draw.rectangle((round((x-13)*scale), baseline*scale-height,
+                        round((x+13)*scale)-1, baseline*scale-1), fill=GREEN)
+        text(x, baseline-height/scale-9, n, 25, FG, True, 'm', limit=38)
+    line(52, 684, 1228, 684)
+    text(52, 728, 'VibeRank', 31, LILAC, True)
+    text(215, 728, 'AI usage' if en else 'Uso de IA', 26, FG)
+    text(1228, 728, 'All time' if en else 'Todo o período', 24, MUTED, False, 'r')
+    labels = (['Tokens', 'Days using AI', 'Longest streak', 'Global rank'] if en else
+              ['Tokens', 'Dias com IA', 'Maior sequência', 'Ranking geral'])
+    count = f'{tokens / 1e9:.2f}'
+    count = count + 'B' if en else count.replace('.', ',') + ' bi'
+    row(769, labels, [count, days, duration(record), f'#{rank}'], LILAC)
+    return canvas.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+
+
+def render(raw, data, en):
+    # Only the first frame contains statistics. The remaining frames are
+    # transparent deltas confined to the snake, with their own color tables.
+    frame = Image.open(BytesIO(raw))
+    if frame.size != (WIDTH, HEIGHT) or frame.tile[0].offset != 800 or frame.disposal_method != 1:
+        raise ValueError('Unexpected GIF layout')
+    frame.load()
+    still = artwork(data, en).quantize(palette=frame, dither=Image.Dither.NONE)
+    still.paste(frame.crop(SNAKE), SNAKE)
+    end = 800
+    while raw[end]:
+        end += raw[end] + 1
+    encoded = b''.join(GifImagePlugin.getdata(still))
+    if encoded[:11] != raw[789:800]:
+        raise ValueError('Unexpected image descriptor')
+    return raw[:789] + encoded + raw[end+1:]
+
+
 if __name__ == '__main__':
-    root = ElementTree.parse(current('stats-en', 'svg'))
-    previous = json.loads(root.findtext('{http://www.w3.org/2000/svg}metadata'))
+    state = Path('stats.json')
+    previous = json.loads(state.read_text())
     data, failed = refresh(previous, datetime.now(timezone.utc).date())
     if len(failed) == 2:
         raise SystemExit('Neither source was available')
     for lang in ('en', 'pt'):
-        publish('stats-' + lang, 'svg', render(data, lang == 'en'))
+        stem = 'profile-' + lang
+        publish(stem, 'gif', render(current(stem, 'gif').read_bytes(), data, lang == 'en'))
+    state.write_text(json.dumps(data, separators=(',', ':')) + '\n')

@@ -1,10 +1,8 @@
-![Rainbow snake with golden eyes and a forked tongue](https://raw.githubusercontent.com/edshowsz/edshowsz/main/serpente-espectro-5f52bd0983110eff.gif)
-
-[![GitHub contributions and all-time AI usage on VibeRank](https://raw.githubusercontent.com/edshowsz/edshowsz/main/stats-en-d7ec29c18e959b84.svg)](https://www.viberank.app/profile/edshowsz)
+[![edshow · Rainbow snake, GitHub contributions and AI usage on VibeRank](https://raw.githubusercontent.com/edshowsz/edshowsz/main/profile-en-c71712770037458f.gif)](https://www.viberank.app/profile/edshowsz)
 
 <details>
 <summary>Português</summary>
 
-[![Contribuições no GitHub e uso acumulado de IA no VibeRank](https://raw.githubusercontent.com/edshowsz/edshowsz/main/stats-pt-9aaeb858e18e1414.svg)](https://www.viberank.app/profile/edshowsz)
+[![edshow · Serpente arco-íris, contribuições no GitHub e uso de IA no VibeRank](https://raw.githubusercontent.com/edshowsz/edshowsz/main/profile-pt-140f706f18c2fcd5.gif)](https://www.viberank.app/profile/edshowsz)
 
 </details>
